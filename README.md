@@ -62,7 +62,7 @@ The iPad app is built as a universal iPhone/iPad target. To get the latest test 
 
 ## Install
 
-1. Download the IPA from [Releases](https://github.com/Mikasa-san/Samae/releases/latest) and sideload it (SideStore, AltStore, LiveContainer, or your own signing). No App Group or pairing file needed.
+1. Open the [Build iPad IPA workflow](https://github.com/itzmnyzzzXD/SamaeIpad/actions/workflows/build-ipad-ipa.yml), select the latest successful run, and download its `Samae-iPad-IPA` artifact. Extract the `.ipa` file from the downloaded ZIP, then install it with your usual iOS sideloading app.
 2. On first launch, open **Tools → Access → Set Up Access** and pick any folder under **On My iPad** (iPad) or **On My iPhone** (iPhone) in Files. Only the folder's access token is used; its contents are never read.
 
 > When self-signing, make sure the app's Bundle ID matches your provisioning profile (or use a wildcard profile).
