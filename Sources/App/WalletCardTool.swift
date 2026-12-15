@@ -16,7 +16,9 @@ struct WalletCardTool: View {
             if let error = model.errorText {
                 Section {
                     Text(error).font(.callout).foregroundStyle(.secondary)
-                    Button(L("Retry")) { Task { await model.rescan() } }
+                    if model.hasUnsandboxedAccess {
+                        Button(L("Retry")) { Task { await model.rescan() } }
+                    }
                 } header: {
                     Label(L("Not connected"), systemImage: "exclamationmark.triangle")
                         .foregroundStyle(.orange)
@@ -48,7 +50,7 @@ struct WalletCardTool: View {
                 Button { Task { await model.rescan() } } label: {
                     Image(systemName: "arrow.clockwise")
                 }
-                .disabled(model.busy)
+                .disabled(model.busy || !model.hasUnsandboxedAccess)
             }
         }
         .overlay { if model.busy { BusyOverlay(title: model.busyTitle, log: model.log) } }

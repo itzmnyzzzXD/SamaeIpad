@@ -325,6 +325,13 @@ final class AppModel: ObservableObject {
     }
 
     func rescan(showSpinner: Bool = true) async {
+        guard hasUnsandboxedAccess else {
+            cards = []
+            errorText = L("Wallet scanning requires system-level access that is not available in this installation.")
+            backups = await Task.detached { CardStore.shared.backups() }.value
+            SamaeLog.shared.append("[wallet] scan skipped: system-level access is unavailable")
+            return
+        }
         if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
         defer { busy = false }
         let store = CardStore.shared
