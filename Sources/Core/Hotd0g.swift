@@ -25,11 +25,10 @@ enum Hotd0gError: LocalizedError {
             }
             return L("Could not reach the helper service: ") + s
         case .access(let s):
-            let message = L("Could not obtain access: ") + s
             if !Hotd0g.isUnsandboxed && Hotd0g.activeTokenPaths.isEmpty {
-                return message + "\n\n" + L("This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories.")
+                return L("This action requires system-level access that is not available in this installation. A folder selected in Files grants access only to that folder, not to protected iOS system directories.")
             }
-            return message
+            return L("Could not obtain access: ") + s
         case .io(let s): return L("Read/write failed: ") + s
         }
     }
