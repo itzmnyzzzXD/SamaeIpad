@@ -19,7 +19,11 @@ enum Hotd0gError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .xpc(let s): return L("Could not reach the helper service: ") + s
+        case .xpc(let s):
+            if !Hotd0g.isUnsandboxed && Hotd0g.activeTokenPaths.isEmpty {
+                return L("This action requires system-level access that is not available in this installation. Selecting a folder in Files grants access only to that folder.")
+            }
+            return L("Could not reach the helper service: ") + s
         case .access(let s):
             let message = L("Could not obtain access: ") + s
             if !Hotd0g.isUnsandboxed && Hotd0g.activeTokenPaths.isEmpty {

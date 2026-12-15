@@ -19,7 +19,6 @@ struct SamaeApp: App {
     init() {
         StorageMigration.run()
         Hotd0g.consumeSavedTokens()
-        UIDocumentPickerViewController.samaeInstallFolderPickerFix()
     }
 
     var body: some Scene {

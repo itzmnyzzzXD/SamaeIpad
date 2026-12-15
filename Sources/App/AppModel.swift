@@ -118,10 +118,11 @@ final class AppModel: ObservableObject {
     func setFilesFolder(_ url: URL) {
         do {
             let previousURL = filesFolderURL
-            filesFolderURL = try FilesFolderAccess.save(url)
-            if let previousURL, previousURL != url {
+            let savedURL = try FilesFolderAccess.save(url)
+            if let previousURL {
                 previousURL.stopAccessingSecurityScopedResource()
             }
+            filesFolderURL = savedURL
             filesFolderError = nil
             SamaeLog.shared.append("[access] selected Files folder: \(url.lastPathComponent)")
         } catch {
