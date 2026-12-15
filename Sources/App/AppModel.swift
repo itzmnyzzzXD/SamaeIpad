@@ -53,9 +53,50 @@ final class AppModel: ObservableObject {
     var cardsRoot: String? { CardStore.shared.cardsRoot }
     var accessMethod: String { CardStore.shared.accessMethod }
     var hasCarrier: Bool { carrierPath != nil }
+    var hasUnsandboxedAccess: Bool { Hotd0g.isUnsandboxed }
+    var accessIsReady: Bool { hasUnsandboxedAccess || hasCarrier }
+
     var carrierDetail: String {
+        if hasUnsandboxedAccess {
+            return L("This installation already has system access.")
+        }
         if let carrierPath = carrierPath { return carrierPath }
-        return L("Pick any folder under On My iPhone")
+        return L("Choose a local Files folder once. Samae will remember and recheck it.")
+    }
+
+    var carrierSetupInstruction: String {
+        let location = UIDevice.current.userInterfaceIdiom == .pad
+            ? L("On My iPad")
+            : L("On My iPhone")
+        return String(
+            format: L("Choose a folder under %@ in the Files app. Samae saves this selection and rechecks it automatically."),
+            location
+        )
+    }
+
+    /// Re-detect access without asking the user to pick the folder again.
+    /// iPadOS still requires an explicit Files picker selection the first time.
+    func refreshAccessStatus() {
+        if Hotd0g.isUnsandboxed {
+            carrierPath = nil
+            needsCarrier = false
+            return
+        }
+
+        // Avoid repeatedly starting the security-scoped resource when the
+        // already-restored bookmark is live in this process.
+        if carrierPath != nil && Hotd0g.hasCarrier && Hotd0g.carrierHasFpid {
+            needsCarrier = false
+            return
+        }
+
+        carrierPath = Hotd0g.restoreCarrier()
+        needsCarrier = carrierPath == nil
+        if let carrierPath {
+            SamaeLog.shared.append("[access] restored saved folder: \(carrierPath)")
+        } else {
+            SamaeLog.shared.append("[access] no saved Files folder permission is available")
+        }
     }
 
     func bootstrap() async {
@@ -63,13 +104,14 @@ final class AppModel: ObservableObject {
         Hotd0g.installLogger()
         SamaeLog.shared.append("[app] Facet \(Brand.version) (\(Brand.build)) · iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)")
         SamaeLog.shared.append("[app] signing: " + Hotd0g.signingSummary())
-        carrierPath = Hotd0g.restoreCarrier()
-        needsCarrier = carrierPath == nil
+        refreshAccessStatus()
         SamaeLog.shared.append("[access] carrier status: \(Hotd0g.carrierStatus())")
         if let carrierPath = carrierPath {
             SamaeLog.shared.append("[access] carrier folder: \(carrierPath)")
+        } else if hasUnsandboxedAccess {
+            SamaeLog.shared.append("[access] this installation already has system access")
         } else {
-            SamaeLog.shared.append("[access] no carrier folder yet; choose one under On My iPhone")
+            SamaeLog.shared.append("[access] no saved Files folder permission is available")
         }
         if Hotd0g.bundleMismatch() {
             SamaeLog.shared.append("[app] the signature application-identifier belongs to another app; siriactionsd will refuse XPC (4097)")
@@ -89,7 +131,7 @@ final class AppModel: ObservableObject {
     func setCarrier(_ url: URL) {
         do {
             carrierPath = try Hotd0g.saveCarrier(url)
-            needsCarrier = false
+            needsCarrier = !accessIsReady
             carrierError = nil
             SamaeLog.shared.append("[access] carrier folder: \(carrierPath ?? "?")")
             SamaeLog.shared.append("[access] carrier status: \(Hotd0g.carrierStatus())")

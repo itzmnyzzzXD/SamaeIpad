@@ -79,6 +79,9 @@ struct RootView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarBackground(.hidden, for: .tabBar)
         .task { await model.bootstrap() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            model.refreshAccessStatus()
+        }
         .task { await updates.checkIfDue() }
         .sheet(isPresented: Binding(get: { !acceptedWelcome }, set: { _ in })) {
             WelcomeView { acceptedWelcome = true }

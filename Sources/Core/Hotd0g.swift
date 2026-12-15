@@ -22,8 +22,8 @@ enum Hotd0gError: LocalizedError {
         case .xpc(let s): return L("Could not reach the helper service: ") + s
         case .access(let s):
             let message = L("Could not obtain access: ") + s
-            if !Hotd0g.hasCarrier {
-                return message + "\n\n" + L("Set up a carrier folder under On My iPhone in Tools → Access.")
+            if !Hotd0g.hasCarrier && !Hotd0g.isUnsandboxed {
+                return message + "\n\n" + L("Choose a local folder under On My iPad or On My iPhone in Files → Tools → Access. Samae will restore this selection automatically.")
             }
             return message
         case .io(let s): return L("Read/write failed: ") + s
@@ -210,17 +210,41 @@ enum Hotd0g {
     @discardableResult
     static func restoreCarrier() -> String? {
         guard let data = UserDefaults.standard.data(forKey: carrierDefaultsKey) else {
+            hd_set_carrier(nil)
             return nil
         }
+
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: data, options: [],
-                                 relativeTo: nil, bookmarkDataIsStale: &stale),
-              !stale else {
+                                 relativeTo: nil, bookmarkDataIsStale: &stale) else {
+            hd_set_carrier(nil)
             UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
             return nil
         }
+
         _ = url.startAccessingSecurityScopedResource()
-        hd_set_carrier(data)
+
+        // A stale bookmark can still resolve to the user's original folder.
+        // Refresh it while the picker-granted security scope is active instead
+        // of deleting a working selection and forcing setup again.
+        let activeBookmark: Data
+        if stale {
+            guard let refreshed = try? url.bookmarkData(
+                options: [],
+                includingResourceValuesForKeys: nil,
+                relativeTo: nil
+            ) else {
+                hd_set_carrier(nil)
+                UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
+                return nil
+            }
+            activeBookmark = refreshed
+            UserDefaults.standard.set(refreshed, forKey: carrierDefaultsKey)
+        } else {
+            activeBookmark = data
+        }
+
+        hd_set_carrier(activeBookmark)
         guard carrierHasFpid else {
             hd_set_carrier(nil)
             UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
@@ -246,7 +270,7 @@ enum Hotd0g {
             UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
             url.stopAccessingSecurityScopedResource()
             throw Hotd0gError.access(
-                L("That folder is not a Files provider folder. Pick a folder under On My iPhone."))
+                L("That folder is not a supported Files provider folder. Pick a local folder under On My iPad or On My iPhone."))
         }
         return url.path
     }

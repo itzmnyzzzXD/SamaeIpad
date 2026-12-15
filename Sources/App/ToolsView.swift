@@ -45,11 +45,17 @@ struct ToolsView: View {
 
             Section {
                 Button {
-                    showCarrierPicker = true
+                    if model.hasCarrier || !model.accessIsReady {
+                        showCarrierPicker = true
+                    } else {
+                        model.refreshAccessStatus()
+                    }
                 } label: {
-                    ToolRow(icon: model.hasCarrier ? "checkmark.shield.fill" : "folder.badge.plus",
-                            tint: model.hasCarrier ? .green : .orange,
-                            title: model.hasCarrier ? L("Carrier Folder") : L("Set Up Access"),
+                    ToolRow(icon: model.accessIsReady ? "checkmark.shield.fill" : "folder.badge.plus",
+                            tint: model.accessIsReady ? .green : .orange,
+                            title: model.hasCarrier
+                                ? L("Carrier Folder")
+                                : (model.hasUnsandboxedAccess ? L("System Access Ready") : L("Set Up Access")),
                             detail: model.carrierDetail)
                 }
                 .sheet(isPresented: $showCarrierPicker) {
@@ -75,8 +81,9 @@ struct ToolsView: View {
             } header: {
                 Label(L("Access"), systemImage: "lock.open")
             } footer: {
-                if !model.hasCarrier {
-                    Text(L("Pick any folder under On My iPhone. Facet only uses its FileProvider identifier; its contents are never read."))
+                if !model.accessIsReady {
+                    Text(model.carrierSetupInstruction + " " +
+                         L("Only the folder's FileProvider identifier is used; its contents are never read."))
                         .font(.footnote)
                 }
             }
@@ -256,7 +263,7 @@ struct ToolRow: View {
 
 /// Folder picker for the blobswap carrier. Uses UIDocumentPickerViewController
 /// directly (`asCopy: false`) instead of SwiftUI's `.fileImporter`, so the
-/// folder chosen under "On My iPhone" keeps its FileProvider identifier. The
+/// folder chosen under "On My iPad" or "On My iPhone" keeps its FileProvider identifier. The
 /// SwiftUI importer can return a URL whose bookmark lacks that identifier,
 /// which makes Hotd0g.saveCarrier reject an otherwise valid carrier folder.
 private struct CarrierFolderPicker: UIViewControllerRepresentable {

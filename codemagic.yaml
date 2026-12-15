@@ -7,15 +7,8 @@ workflows:
     environment:
       xcode: "26.3"
 
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: feature/ipad-dashboard-ipa
-          include: true
-      cancel_previous_builds: true
-      cancel_phases:
-        - pending
+    # Deliberately no automatic trigger: start Codemagic manually after the
+    # requested app features are complete and reviewed.
 
     scripts:
       - name: Verify Xcode
