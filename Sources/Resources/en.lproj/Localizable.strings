@@ -774,3 +774,14 @@
 "View tone options" = "View tone options";
 "View available pass artwork" = "View available pass artwork";
 "Search tools" = "Search tools";
+
+/* User-selected Files folder access */
+"Files Folder Selected" = "Files Folder Selected";
+"Choose Files Folder" = "Choose Files Folder";
+"Selected folder: %@" = "Selected folder: %@";
+"Choose a folder from Files to grant access only to that folder." = "Choose a folder from Files to grant access only to that folder.";
+"System access is already available in this installation." = "System access is already available in this installation.";
+"Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders." = "Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders.";
+"Check the selected Files folder permission" = "Check the selected Files folder permission";
+"This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories." = "This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories.";
+"The selected Files folder could not be opened: " = "The selected Files folder could not be opened: ";

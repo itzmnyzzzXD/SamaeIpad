@@ -22,8 +22,8 @@ enum Hotd0gError: LocalizedError {
         case .xpc(let s): return L("Could not reach the helper service: ") + s
         case .access(let s):
             let message = L("Could not obtain access: ") + s
-            if !Hotd0g.hasCarrier && !Hotd0g.isUnsandboxed {
-                return message + "\n\n" + L("Choose a local folder under On My iPad or On My iPhone in the Files picker opened from Tools → Access. Samae will restore this selection automatically.")
+            if !Hotd0g.isUnsandboxed && Hotd0g.activeTokenPaths.isEmpty {
+                return message + "\n\n" + L("This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories.")
             }
             return message
         case .io(let s): return L("Read/write failed: ") + s
@@ -189,8 +189,14 @@ enum Hotd0g {
     /// UserDefaults key for the carrier folder's security-scoped bookmark.
     static let carrierDefaultsKey = "Facet.carrier.v1"
 
-    /// Stores a carrier bookmark. The shim forges its FileProvider identifier
-    /// for every grant, so this is the blobswap route's entry point.
+    /// Removes an old carrier bookmark. New folder selection is kept as a
+    /// normal security-scoped bookmark and is never used to request system paths.
+    static func clearSavedCarrier() {
+        hd_set_carrier(nil)
+        UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
+    }
+
+    /// Stores a legacy carrier bookmark for older integrations.
     static func setCarrier(_ bookmark: Data) {
         hd_set_carrier(bookmark)
     }
