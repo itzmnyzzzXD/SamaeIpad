@@ -104,7 +104,15 @@ final class AppModel: ObservableObject {
             SamaeLog.shared.append("[app] the signature application-identifier belongs to another app; siriactionsd will refuse XPC (4097)")
             alertMessage = L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches com.hitori.samae.")
         }
-        await rescan(showSpinner: cards.isEmpty)
+        if hasUnsandboxedAccess {
+            await rescan(showSpinner: cards.isEmpty)
+        } else {
+            // A Files folder permission is scoped to that folder. Do not try
+            // to scan Wallet's protected system directory during normal startup.
+            errorText = L("Wallet scanning requires system-level access that is not available in this installation.")
+            backups = await Task.detached { CardStore.shared.backups() }.value
+            SamaeLog.shared.append("[wallet] startup scan skipped: system-level access is unavailable")
+        }
         await runSelfTestIfNeeded()
         await runFacetSelfTestIfNeeded()
         if ProcessInfo.processInfo.environment["FACET_RESPRING"] != nil {
