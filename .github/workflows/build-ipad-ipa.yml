@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ipad-ipa-\${{ github.ref }}
+  group: ipad-ipa-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
 
       - name: Verify Xcode
         run: xcodebuild -version
@@ -55,10 +55,10 @@ jobs:
       - name: Restore Xcode build cache
         uses: actions/cache@v4
         with:
-          path: \${{ runner.temp }}/DerivedData
-          key: xcode27-\${{ runner.os }}-\${{ hashFiles('project.yml', '**/Package.resolved') }}-\${{ github.sha }}
+          path: ${{ runner.temp }}/DerivedData
+          key: xcode27-${{ runner.os }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
           restore-keys: |
-            xcode27-\${{ runner.os }}-\${{ hashFiles('project.yml', '**/Package.resolved') }}-
+            xcode27-${{ runner.os }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-
 
       - name: Build for iOS devices
         shell: bash
@@ -99,7 +99,7 @@ jobs:
           mkdir -p "$PACKAGE_DIR/Payload"
           ditto "$APP_PATH" "$PACKAGE_DIR/Payload/Samae.app"
 
-          IPA_PATH="$RUNNER_TEMP/Samae-iPad-\${VERSION}-\${BUILD}.ipa"
+          IPA_PATH="$RUNNER_TEMP/Samae-iPad-${VERSION}-${BUILD}.ipa"
           (cd "$PACKAGE_DIR" && /usr/bin/zip -qry "$IPA_PATH" Payload)
           /usr/bin/unzip -t "$IPA_PATH"
 
@@ -110,8 +110,8 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Samae-iPad-IPA-v\${{ steps.package.outputs.version }}-\${{ github.run_number }}
-          path: \${{ steps.package.outputs.ipa_path }}
+          name: Samae-iPad-IPA-v${{ steps.package.outputs.version }}-${{ github.run_number }}
+          path: ${{ steps.package.outputs.ipa_path }}
           if-no-files-found: error
           retention-days: 30
 
@@ -123,12 +123,12 @@ jobs:
             echo "## Samae iPad IPA"
             echo ""
             echo "- Commit: $GITHUB_SHA"
-            echo "- Workflow result: \${{ job.status }}"
+            echo "- Workflow result: ${{ job.status }}"
             if [[ -f "$RUNNER_TEMP/xcodebuild.log" ]]; then
               echo "- Xcode build log: captured in the job logs"
             fi
-            if [[ -n "\${{ steps.package.outputs.version }}" ]]; then
-              echo "- Version: \${{ steps.package.outputs.version }} (\${{ steps.package.outputs.build }})"
+            if [[ -n "${{ steps.package.outputs.version }}" ]]; then
+              echo "- Version: ${{ steps.package.outputs.version }} (${{ steps.package.outputs.build }})"
               echo "- Device family: iPhone + iPad"
               echo "- IPA: uploaded as a 30-day workflow artifact"
             fi

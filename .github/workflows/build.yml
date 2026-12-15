@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-ipa-\${{ github.event.release.tag_name || inputs.ref || github.ref }}
+  group: build-ipa-${{ github.event.release.tag_name || inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,13 +23,13 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     env:
-      REF: \${{ github.event.release.tag_name || inputs.ref || github.ref }}
-      TAG: \${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+      REF: ${{ github.event.release.tag_name || inputs.ref || github.ref }}
+      TAG: ${{ github.event.release.tag_name || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
-          ref: \${{ env.REF }}
+          ref: ${{ env.REF }}
           fetch-depth: 0
 
       - name: Verify Xcode
@@ -46,7 +46,7 @@ jobs:
         id: build
         run: |
           VERSION=$(grep -m1 'MARKETING_VERSION:' project.yml | awk '{print $2}' | tr -d '"')
-          VERSION="\${VERSION:-0.1.0}"
+          VERSION="${VERSION:-0.1.0}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           xcodebuild -quiet -project Samae.xcodeproj -scheme Samae \
@@ -57,23 +57,23 @@ jobs:
 
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$RUNNER_TEMP/build/Samae.app" "$RUNNER_TEMP/ipa/Payload/Samae.app"
-          IPA_PATH="$RUNNER_TEMP/Samae_\${VERSION}.ipa"
+          IPA_PATH="$RUNNER_TEMP/Samae_${VERSION}.ipa"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$IPA_PATH" Payload)
           echo "ipa=$IPA_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Samae-\${{ steps.build.outputs.version }}
-          path: \${{ steps.build.outputs.ipa }}
+          name: Samae-${{ steps.build.outputs.version }}
+          path: ${{ steps.build.outputs.ipa }}
           if-no-files-found: error
           retention-days: 14
 
       - name: Publish release asset
         if: env.TAG != ''
         env:
-          GH_TOKEN: \${{ github.token }}
-          IPA: \${{ steps.build.outputs.ipa }}
+          GH_TOKEN: ${{ github.token }}
+          IPA: ${{ steps.build.outputs.ipa }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --verify-tag --title "Samae $TAG" --generate-notes
