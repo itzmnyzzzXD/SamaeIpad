@@ -100,9 +100,9 @@ final class AppModel: ObservableObject {
         } else {
             SamaeLog.shared.append("[access] no selected Files folder is available")
         }
-        if Hotd0g.bundleMismatch() {
-            SamaeLog.shared.append("[app] the signature application-identifier belongs to another app; siriactionsd will refuse XPC (4097)")
-            alertMessage = L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches com.hitori.samae.")
+        if hasUnsandboxedAccess && Hotd0g.bundleMismatch() {
+            SamaeLog.shared.append("[app] system-enabled installation has a mismatched application identifier")
+            alertMessage = L("This system-enabled installation has an application identifier that does not match the expected app identity.")
         }
         if hasUnsandboxedAccess {
             await rescan(showSpinner: cards.isEmpty)
