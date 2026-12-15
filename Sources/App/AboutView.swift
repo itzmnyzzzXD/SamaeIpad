@@ -14,7 +14,7 @@ struct AboutView: View {
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
                     Text(Brand.name)
                         .font(.largeTitle.weight(.bold))
-                    Text(L("A toolbox for your iPhone"))
+                    Text(L("A toolbox for your iPhone and iPad"))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -46,7 +46,7 @@ struct AboutView: View {
 
             Section {
                 LabeledContent(L("Supported OS"), value: Brand.osRange)
-                LabeledContent("iOS", value: UIDevice.current.systemVersion)
+                LabeledContent("iOS / iPadOS", value: UIDevice.current.systemVersion)
             }
 
             Section {
