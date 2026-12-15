@@ -785,3 +785,4 @@
 "Check the selected Files folder permission" = "Check the selected Files folder permission";
 "This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories." = "This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories.";
 "The selected Files folder could not be opened: " = "The selected Files folder could not be opened: ";
+"The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories." = "The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories.";

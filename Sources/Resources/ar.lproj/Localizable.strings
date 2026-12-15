@@ -697,3 +697,4 @@
 "Check the selected Files folder permission" = "التحقق من صلاحية مجلد الملفات المحدد";
 "This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories." = "لا يتوفر وصول على مستوى النظام في هذا التثبيت. يمنح اختيار مجلد من تطبيق الملفات وصولًا إلى ذلك المجلد فقط، وليس إلى مجلدات نظام iOS المحمية.";
 "The selected Files folder could not be opened: " = "تعذر فتح مجلد الملفات المحدد: ";
+"The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories." = "تنطبق صلاحية المجلد المحدد على ذلك المجلد فقط، ولا تمنح الوصول إلى مجلدات نظام iOS المحمية.";

@@ -68,7 +68,7 @@ struct ToolsView: View {
             } header: {
                 Label(L("Access"), systemImage: "lock.open")
             } footer: {
-                if !model.hasFilesFolderAccess && !model.hasUnsandboxedAccess {
+                if !model.hasUnsandboxedAccess {
                     Text(model.folderSetupInstruction)
                         .font(.footnote)
                 }

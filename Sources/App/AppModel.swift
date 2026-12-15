@@ -67,7 +67,10 @@ final class AppModel: ObservableObject {
     }
 
     var folderSetupInstruction: String {
-        L("Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders.")
+        if hasFilesFolderAccess {
+            return L("The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories.")
+        }
+        return L("Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders.")
     }
 
     /// Reopen the saved, user-selected Files bookmark and verify that its
