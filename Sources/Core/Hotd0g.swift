@@ -23,7 +23,7 @@ enum Hotd0gError: LocalizedError {
         case .access(let s):
             let message = L("Could not obtain access: ") + s
             if !Hotd0g.hasCarrier && !Hotd0g.isUnsandboxed {
-                return message + "\n\n" + L("Choose a local folder under On My iPad or On My iPhone in Files → Tools → Access. Samae will restore this selection automatically.")
+                return message + "\n\n" + L("Choose a local folder under On My iPad or On My iPhone in the Files picker opened from Tools → Access. Samae will restore this selection automatically.")
             }
             return message
         case .io(let s): return L("Read/write failed: ") + s
@@ -222,7 +222,11 @@ enum Hotd0g {
             return nil
         }
 
-        _ = url.startAccessingSecurityScopedResource()
+        guard url.startAccessingSecurityScopedResource() else {
+            hd_set_carrier(nil)
+            UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
+            return nil
+        }
 
         // A stale bookmark can still resolve to the user's original folder.
         // Refresh it while the picker-granted security scope is active instead
@@ -234,6 +238,7 @@ enum Hotd0g {
                 includingResourceValuesForKeys: nil,
                 relativeTo: nil
             ) else {
+                url.stopAccessingSecurityScopedResource()
                 hd_set_carrier(nil)
                 UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
                 return nil
@@ -246,6 +251,7 @@ enum Hotd0g {
 
         hd_set_carrier(activeBookmark)
         guard carrierHasFpid else {
+            url.stopAccessingSecurityScopedResource()
             hd_set_carrier(nil)
             UserDefaults.standard.removeObject(forKey: carrierDefaultsKey)
             return nil
