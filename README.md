@@ -58,14 +58,13 @@ An iPhone and iPad customization toolbox: custom app icons and themes, animated 
 
 SamaeIpad adds a dedicated iPad Dashboard with searchable tool cards, category filters, pinned favourites, and recently opened tools. The original Tools, Backups, and Settings screens remain available. The app uses an adaptive iPad sidebar and supports all four iPad orientations.
 
-The iPad app is built as a universal iPhone/iPad target. To get the latest test IPA, open the repository's **Actions → Build iPad IPA** workflow, select **Run workflow**, and download the **Samae-iPad-IPA** artifact from the completed run. The artifact is a ZIP containing the IPA and is retained for 30 days.
+The iPad app is built as a universal iPhone/iPad target by **GitHub Actions**. A push to `feature/ipad-dashboard-ipa` starts the Release build; you can also run **Actions → Build iPad IPA → Run workflow**. The workflow installs Apple's optional Metal Toolchain, compiles `LiquidChrome.metal` before the app build, resolves Swift packages, runs Xcode static analysis, builds Debug and Release, and verifies the embedded Metal library, widget extension, and iPhone/iPad device family. On success, download the **Samae-iPad-IPA** artifact from the completed run; it is retained for 30 days. Failed runs upload a separate diagnostics artifact with the build logs and Xcode result bundle.
 
 ## Install
 
-1. Open the [Build iPad IPA workflow](https://github.com/itzmnyzzzXD/SamaeIpad/actions/workflows/build-ipad-ipa.yml), select the latest successful run, and download its `Samae-iPad-IPA` artifact. Extract the `.ipa` file from the downloaded ZIP, then install it with your usual iOS sideloading app.
-2. On first launch, open **Tools → Access → Set Up Access** and pick any folder under **On My iPad** (iPad) or **On My iPhone** (iPhone) in Files. Only the folder's access token is used; its contents are never read.
-
-> When self-signing, make sure the app's Bundle ID matches your provisioning profile (or use a wildcard profile).
+1. Open the [Build iPad IPA workflow](https://github.com/itzmnyzzzXD/SamaeIpad/actions/workflows/build-ipad-ipa.yml), select the latest successful run, and download its `Samae-iPad-IPA` artifact. Extract the `.ipa` file from the downloaded ZIP.
+2. The generated IPA is **unsigned**. Sign it with a compatible provisioning profile before installing it on a standard iPadOS device. The app Bundle ID is `com.hitori.samae`; your profile must allow that identifier.
+3. On first launch, open **Tools → Access → Choose Files Folder** and select a local folder in Files. iPadOS grants access only to that folder; selecting it does not grant access to protected system directories.
 
 ## Troubleshooting
 

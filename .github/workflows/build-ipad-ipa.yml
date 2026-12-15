@@ -1,123 +1,234 @@
 name: Build iPad IPA
 
 on:
-  # Manual only while the iPad feature work is being completed.
+  push:
+    branches:
+      - feature/ipad-dashboard-ipa
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ipad-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  group: samae-ipad-ipa-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build universal iPhone and iPad IPA
+    name: Build and verify universal iPhone/iPad Release IPA
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
-      - name: Check out source
+      - name: Check out exact commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 1
 
-      - name: Select compatible Xcode
+      - name: Select Xcode 26.3
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.3"
+          xcode-version: '26.3'
 
-      - name: Verify Xcode
-        run: xcodebuild -version
-
-      - name: Install XcodeGen only if missing
+      - name: Verify selected Xcode and iOS SDK
+        shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/samae-logs"
+          xcode-select -p | tee "$RUNNER_TEMP/samae-logs/xcode-selection.log"
+          xcodebuild -version | tee -a "$RUNNER_TEMP/samae-logs/xcode-selection.log"
+          xcrun --sdk iphoneos --show-sdk-version | tee -a "$RUNNER_TEMP/samae-logs/xcode-selection.log"
+
+      - name: Install the optional Metal Toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Xcode 26 does not include Metal Toolchain on GitHub-hosted runners.
+          # Do not use `xcrun -f metal` as an installation check: it can find
+          # Xcode's launcher even while the optional compiler component is absent.
+          xcodebuild -downloadComponent metalToolchain 2>&1 | tee "$RUNNER_TEMP/samae-logs/metal-toolchain-install.log"
+
+      - name: Compile LiquidChrome shader with the installed Metal compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Sources/App/LiquidChrome.metal
+          xcrun --sdk iphoneos metal -c Sources/App/LiquidChrome.metal -o "$RUNNER_TEMP/samae-logs/LiquidChrome.air" 2>&1 | tee "$RUNNER_TEMP/samae-logs/metal-shader-compile.log"
+          test -s "$RUNNER_TEMP/samae-logs/LiquidChrome.air"
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
-          xcodegen --version
+          xcodegen --version | tee "$RUNNER_TEMP/samae-logs/xcodegen-version.log"
 
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - name: Generate project and verify Metal source inclusion
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodegen generate
+          grep -Fq 'LiquidChrome.metal' Samae.xcodeproj/project.pbxproj
+          test -f Samae.xcodeproj/xcshareddata/xcschemes/Samae.xcscheme
 
-      - name: Restore Xcode build cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/DerivedData
-          key: macos15-xcode-${{ runner.os }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-${{ github.sha }}
-          restore-keys: |
-            macos15-xcode-${{ runner.os }}-${{ hashFiles('project.yml', '**/Package.resolved') }}-
+      - name: Resolve Swift package dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -resolvePackageDependencies -project Samae.xcodeproj -scheme Samae 2>&1 | tee "$RUNNER_TEMP/samae-logs/package-resolution.log"
 
-      - name: Build for iOS devices
+      - name: Inspect scheme and available tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -list -json -project Samae.xcodeproj | tee "$RUNNER_TEMP/samae-logs/xcode-project-list.json"
+          TEST_TARGETS="$(jq -r '.project.targets[]? | select(test("Tests?$"))' "$RUNNER_TEMP/samae-logs/xcode-project-list.json")"
+          if [[ -n "$TEST_TARGETS" ]]; then
+            printf 'Test targets found:\n%s\n' "$TEST_TARGETS"
+            echo '::notice::A test target exists; review project scheme testables before adding simulator execution.'
+          else
+            echo 'No XCTest target is configured in this repository. Static analysis and clean Debug/Release builds are used for validation.' | tee "$RUNNER_TEMP/samae-logs/test-availability.txt"
+          fi
+
+      - name: Run Xcode static analysis
         shell: bash
         run: |
           set -euo pipefail
           xcodebuild \
-            -quiet \
             -project Samae.xcodeproj \
             -scheme Samae \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-Analyze" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            analyze 2>&1 | tee "$RUNNER_TEMP/samae-logs/static-analysis.log"
+
+      - name: Build Debug configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Samae.xcodeproj \
+            -scheme Samae \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-Debug" \
             -parallelizeTargets \
             -jobs "$(sysctl -n hw.ncpu)" \
             ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            build | tee "$RUNNER_TEMP/xcodebuild.log"
+            build 2>&1 | tee "$RUNNER_TEMP/samae-logs/debug-build.log"
 
-      - name: Package and verify IPA
+      - name: Build clean Release configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Samae.xcodeproj \
+            -scheme Samae \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData-Release" \
+            -resultBundlePath "$RUNNER_TEMP/Samae-Release.xcresult" \
+            -parallelizeTargets \
+            -jobs "$(sysctl -n hw.ncpu)" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            clean build 2>&1 | tee "$RUNNER_TEMP/samae-logs/release-build.log"
+
+      - name: Verify app bundle and package IPA
         id: package
         shell: bash
         run: |
           set -euo pipefail
-          APP_PATH="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/Samae.app"
+          APP_PATH="$RUNNER_TEMP/DerivedData-Release/Build/Products/Release-iphoneos/Samae.app"
           test -d "$APP_PATH"
           plutil -lint "$APP_PATH/Info.plist"
 
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          test -x "$APP_PATH/$EXECUTABLE"
           DEVICE_FAMILY=$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$APP_PATH/Info.plist")
-          echo "$DEVICE_FAMILY"
-          grep -q '1' <<< "$DEVICE_FAMILY"
-          grep -q '2' <<< "$DEVICE_FAMILY"
+          printf 'UIDeviceFamily:\n%s\n' "$DEVICE_FAMILY"
+          grep -Eq '(^|[[:space:]])1([[:space:]]|$)' <<< "$DEVICE_FAMILY"
+          grep -Eq '(^|[[:space:]])2([[:space:]]|$)' <<< "$DEVICE_FAMILY"
+
+          test -d "$APP_PATH/PlugIns/SamaeWidgets.appex"
+          plutil -lint "$APP_PATH/PlugIns/SamaeWidgets.appex/Info.plist"
+          METALLIB_PATH="$(find "$APP_PATH" -type f -name '*.metallib' -print -quit)"
+          test -n "$METALLIB_PATH"
+          echo "Bundled Metal library: $METALLIB_PATH"
 
           VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
           BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
-          PACKAGE_DIR="$RUNNER_TEMP/ipa"
-          mkdir -p "$PACKAGE_DIR/Payload"
-          ditto "$APP_PATH" "$PACKAGE_DIR/Payload/Samae.app"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          test "$BUNDLE_ID" = 'com.hitori.samae'
 
+          PACKAGE_DIR="$RUNNER_TEMP/ipa/Payload"
+          mkdir -p "$PACKAGE_DIR"
+          ditto "$APP_PATH" "$PACKAGE_DIR/Samae.app"
           IPA_PATH="$RUNNER_TEMP/Samae-iPad-${VERSION}-${BUILD}.ipa"
-          (cd "$PACKAGE_DIR" && /usr/bin/zip -qry "$IPA_PATH" Payload)
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$IPA_PATH" Payload)
           /usr/bin/unzip -t "$IPA_PATH"
+          /usr/bin/unzip -l "$IPA_PATH" | grep -Fq "Payload/Samae.app/$(basename "$METALLIB_PATH")"
+          test -s "$IPA_PATH"
 
           echo "ipa_path=$IPA_PATH" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+          echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
+          echo "metallib=$(basename "$METALLIB_PATH")" >> "$GITHUB_OUTPUT"
 
-      - name: Upload IPA artifact
+      - name: Upload Release IPA
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Samae-iPad-IPA-v${{ steps.package.outputs.version }}-${{ github.run_number }}
+          name: Samae-iPad-IPA-v${{ steps.package.outputs.version }}-${{ steps.package.outputs.build }}-${{ github.run_number }}
           path: ${{ steps.package.outputs.ipa_path }}
           if-no-files-found: error
           retention-days: 30
 
-      - name: Build summary
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Samae-iPad-Build-Diagnostics-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/samae-logs/
+            ${{ runner.temp }}/Samae-Release.xcresult
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write build summary
         if: always()
         shell: bash
         run: |
           {
-            echo "## Samae iPad IPA"
-            echo ""
+            echo '## Samae iPad build'
+            echo
             echo "- Commit: $GITHUB_SHA"
             echo "- Workflow result: ${{ job.status }}"
-            if [[ -f "$RUNNER_TEMP/xcodebuild.log" ]]; then
-              echo "- Xcode build log: captured in the job logs"
+            echo '- Xcode: 26.3'
+            echo '- Metal Toolchain: explicitly installed and shader-compiled before Xcode build'
+            if [[ -n '${{ steps.package.outputs.version }}' ]]; then
+              echo "- App version: ${{ steps.package.outputs.version }} (${{ steps.package.outputs.build }})"
+              echo "- Bundle ID: ${{ steps.package.outputs.bundle_id }}"
+              echo '- Device family: iPhone + iPad'
+              echo "- Metal library: ${{ steps.package.outputs.metallib }}"
+              echo '- IPA: uploaded as a 30-day artifact'
+              echo '- Signing: disabled; IPA requires signing before installation on a standard iPad'
             fi
-            if [[ -n "${{ steps.package.outputs.version }}" ]]; then
-              echo "- Version: ${{ steps.package.outputs.version }} (${{ steps.package.outputs.build }})"
-              echo "- Device family: iPhone + iPad"
-              echo "- IPA: uploaded as a 30-day workflow artifact"
+            if [[ -f "$RUNNER_TEMP/samae-logs/release-build.log" ]]; then
+              echo '- Full Release build log: included in the diagnostics artifact'
             fi
           } >> "$GITHUB_STEP_SUMMARY"
