@@ -1,25 +1,8 @@
 name: Build iPad IPA
 
 on:
+  # Manual only while the iPad feature work is being completed.
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'Sources/**'
-      - '**/*.xcassets/**'
-      - '**/*.plist'
-      - 'project.yml'
-      - 'Samae.xcodeproj/**'
-      - '.github/workflows/**'
-  push:
-    branches: [main]
-    paths:
-      - 'Sources/**'
-      - '**/*.xcassets/**'
-      - '**/*.plist'
-      - 'project.yml'
-      - 'Samae.xcodeproj/**'
-      - '.github/workflows/**'
 
 permissions:
   contents: read
