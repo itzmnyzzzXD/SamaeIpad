@@ -13,7 +13,8 @@ permissions:
 
 concurrency:
   group: samae-ipad-ipa-${{ github.ref }}
-  cancel-in-progress: false
+  # The branch is latest-only: do not let obsolete queued builds block the newest commit.
+  cancel-in-progress: true
 
 jobs:
   build:
