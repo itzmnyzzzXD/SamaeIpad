@@ -738,3 +738,39 @@
 "Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned." = "Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned.";
 "Show signal RSSI" = "Show signal RSSI";
 "Replaces the signal bars with the numeric RSSI (dBm) value in the status bar." = "Replaces the signal bars with the numeric RSSI (dBm) value in the status bar.";
+
+
+/* iPad dashboard */
+"Dashboard" = "Dashboard";
+"Personalization" = "Personalization";
+"Library" = "Library";
+"Pinned Favourites" = "Pinned Favourites";
+"Your most-used shortcuts" = "Your most-used shortcuts";
+"Recently Opened" = "Recently Opened";
+"Pick up where you left off" = "Pick up where you left off";
+"Explore Tools" = "Explore Tools";
+"Search, filter and open any Samae feature." = "Search, filter and open any Samae feature.";
+"Your Samae workspace" = "Your Samae workspace";
+"A more spacious way to explore your tools on iPad." = "A more spacious way to explore your tools on iPad.";
+"Device" = "Device";
+"System Version" = "System Version";
+"Available Tools" = "Available Tools";
+"Pin your favourite tools" = "Pin your favourite tools";
+"Use the star on any tool card to keep it here for faster access." = "Use the star on any tool card to keep it here for faster access.";
+"Clear Search" = "Clear Search";
+"Remove Favourite" = "Remove Favourite";
+"Add Favourite" = "Add Favourite";
+"Browse themes and customize icons" = "Browse themes and customize icons";
+"Set or clear app badges" = "Set or clear app badges";
+"Explore wallpaper packs" = "Explore wallpaper packs";
+"Display presets and dimensions" = "Display presets and dimensions";
+"Carrier, clock, battery and indicators" = "Carrier, clock, battery and indicators";
+"Camera options and settings" = "Camera options and settings";
+"Browse passcode artwork" = "Browse passcode artwork";
+"Customize dialer artwork" = "Customize dialer artwork";
+"Browse available preference groups" = "Browse available preference groups";
+"Review profile switches" = "Review profile switches";
+"Additional device actions" = "Additional device actions";
+"View tone options" = "View tone options";
+"View available pass artwork" = "View available pass artwork";
+"Search tools" = "Search tools";
