@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     name: Build and verify universal iPhone/iPad Release IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - name: Check out exact commit
@@ -37,6 +37,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/samae-logs"
+          {
+            echo "Runner architecture: $(uname -m)"
+            echo "Runner CPU cores: $(sysctl -n hw.ncpu)"
+            echo "Runner memory bytes: $(sysctl -n hw.memsize)"
+          } | tee "$RUNNER_TEMP/samae-logs/runner-capacity.log"
           xcode-select -p | tee "$RUNNER_TEMP/samae-logs/xcode-selection.log"
           xcodebuild -version | tee -a "$RUNNER_TEMP/samae-logs/xcode-selection.log"
           xcrun --sdk iphoneos --show-sdk-version | tee -a "$RUNNER_TEMP/samae-logs/xcode-selection.log"
