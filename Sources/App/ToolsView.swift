@@ -202,6 +202,8 @@ struct ToolsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(Brand.name)
         .alert(L("Access"), isPresented: Binding(
             get: { model.accessTestResult != nil || model.carrierError != nil },

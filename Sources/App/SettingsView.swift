@@ -110,6 +110,8 @@ struct SettingsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(L("Settings"))
         .alert(L("You’re up to date."), isPresented: $upToDate) {
             Button(L("OK"), role: .cancel) {}

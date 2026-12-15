@@ -88,6 +88,8 @@ struct BackupsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(L("Backups"))
         .confirmationDialog(L("Restore this card?"), isPresented: Binding(
             get: { confirmRestore != nil },

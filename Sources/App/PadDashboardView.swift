@@ -114,7 +114,7 @@ struct PadDashboardView: View {
             .padding(.vertical, 26)
             .frame(maxWidth: .infinity, alignment: .top)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(Color.clear)
         .navigationTitle(L("Dashboard"))
         .navigationBarTitleDisplayMode(.large)
     }
