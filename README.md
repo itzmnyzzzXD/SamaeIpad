@@ -5,8 +5,8 @@
 <h1 align="center">Samae</h1>
 
 <p align="center">
-  <a href="https://github.com/Mikasa-san/Samae/releases/latest"><img src="https://img.shields.io/badge/version-1.6-blue" alt="Version"></a>
-  <a href="#install"><img src="https://img.shields.io/badge/iOS-26.0%2B-black?logo=apple" alt="Platform"></a>
+  <a href="https://github.com/Mikasa-san/Samae/releases/latest"><img src="https://img.shields.io/badge/version-1.7-blue" alt="Version"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-26.0%2B-black?logo=apple" alt="Platform"></a>
   <a href="https://github.com/Mikasa-san/Samae"><img src="https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift" alt="SwiftUI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License"></a>
 </p>
@@ -19,7 +19,7 @@
 
 <p align="center"><b>💖 Love Samae? A little donation helps keep this project up! 💖</b></p>
 
-An iOS customization toolbox: custom app icons and themes, animated wallpapers, the Lock Screen passcode theme, Home Screen presets, badges, the status bar, hidden system tweaks, and the device restriction switches — all with automatic backups. **No jailbreak** — just pick a folder once to grant access. Requires **iOS 26.0 or later**.
+An iPhone and iPad customization toolbox: custom app icons and themes, animated wallpapers, the Lock Screen passcode theme, Home Screen presets, badges, the status bar, hidden system tweaks, and the device restriction switches — all with automatic backups. **No jailbreak** — just pick a folder once to grant access. Requires **iOS / iPadOS 26.0 or later**.
 
 ## Screenshots
 
@@ -54,10 +54,16 @@ An iOS customization toolbox: custom app icons and themes, animated wallpapers, 
 | **Shortcuts & Control Center** | Siri Shortcuts and Control Center buttons for clearing badges and refreshing SpringBoard. |
 | **Settings** | Switch between glass or colored tool icons, and change the app language — **English · العربية · 简体中文 · 繁體中文 · 日本語**. |
 
+## iPad Support
+
+SamaeIpad adds a dedicated iPad Dashboard with searchable tool cards, category filters, pinned favourites, and recently opened tools. The original Tools, Backups, and Settings screens remain available. The app uses an adaptive iPad sidebar and supports all four iPad orientations.
+
+The iPad app is built as a universal iPhone/iPad target. To get the latest test IPA, open the repository's **Actions → Build iPad IPA** workflow, select **Run workflow**, and download the **Samae-iPad-IPA** artifact from the completed run. The artifact is a ZIP containing the IPA and is retained for 30 days.
+
 ## Install
 
-1. Download the IPA from [Releases](https://github.com/Mikasa-san/Samae/releases/latest) and sideload it (SideStore, AltStore, LiveContainer, or your own signing). No App Group or pairing file needed.
-2. On first launch, open **Tools → Access → Set Up Access** and pick any folder under **On My iPhone** (in Files). Only the folder's access token is used; its contents are never read.
+1. Open the [Build iPad IPA workflow](https://github.com/itzmnyzzzXD/SamaeIpad/actions/workflows/build-ipad-ipa.yml), select the latest successful run, and download its `Samae-iPad-IPA` artifact. Extract the `.ipa` file from the downloaded ZIP, then install it with your usual iOS sideloading app.
+2. On first launch, open **Tools → Access → Set Up Access** and pick any folder under **On My iPad** (iPad) or **On My iPhone** (iPhone) in Files. Only the folder's access token is used; its contents are never read.
 
 > When self-signing, make sure the app's Bundle ID matches your provisioning profile (or use a wildcard profile).
 
@@ -66,7 +72,7 @@ An iOS customization toolbox: custom app icons and themes, animated wallpapers, 
 | Problem | Try this |
 | --- | --- |
 | A System Tweak didn't take effect | Apply it, open **Settings → Accessibility → Motion**, turn **Reduce Motion** on then off, then **reboot** your device. |
-| "Set Up Access" / folder keeps getting rejected | Pick a folder under **On My iPhone** in the Files app — not iCloud Drive or a third-party provider. |
+| "Set Up Access" / folder keeps getting rejected | Pick a local folder under **On My iPad** (iPad) or **On My iPhone** (iPhone) in the Files app — not iCloud Drive or a third-party provider. |
 | A custom icon shows up next to the original (duplicate) | Keep **Auto-hide original** on, then **Refresh SpringBoard** or reboot. Icons are only applied to apps you have installed. |
 | I want my original icons back | **Custom App Icons → Restore All & Original Layout**, or **Restore icon layout from backup**. |
 | The app is stuck in the wrong language | **Settings → Language**, choose a language, then quit and reopen the app. |

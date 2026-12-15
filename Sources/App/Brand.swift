@@ -29,5 +29,5 @@ enum Brand {
     }
 
     /// Upstream compatibility string, kept in one place.
-    static let osRange = "iOS 26.0 – 27.3 RC"
+    static let osRange = "iOS / iPadOS 26.0 – 27.3 RC"
 }

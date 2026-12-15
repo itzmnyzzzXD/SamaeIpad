@@ -738,3 +738,51 @@
 "Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned." = "Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned.";
 "Show signal RSSI" = "Show signal RSSI";
 "Replaces the signal bars with the numeric RSSI (dBm) value in the status bar." = "Replaces the signal bars with the numeric RSSI (dBm) value in the status bar.";
+
+
+/* iPad dashboard */
+"Dashboard" = "Dashboard";
+"Personalization" = "Personalization";
+"Library" = "Library";
+"Pinned Favourites" = "Pinned Favourites";
+"Your most-used shortcuts" = "Your most-used shortcuts";
+"Recently Opened" = "Recently Opened";
+"Pick up where you left off" = "Pick up where you left off";
+"Explore Tools" = "Explore Tools";
+"Search, filter and open any Samae feature." = "Search, filter and open any Samae feature.";
+"Your Samae workspace" = "Your Samae workspace";
+"A more spacious way to explore your tools on iPad." = "A more spacious way to explore your tools on iPad.";
+"Device" = "Device";
+"System Version" = "System Version";
+"Available Tools" = "Available Tools";
+"Pin your favourite tools" = "Pin your favourite tools";
+"Use the star on any tool card to keep it here for faster access." = "Use the star on any tool card to keep it here for faster access.";
+"Clear Search" = "Clear Search";
+"Remove Favourite" = "Remove Favourite";
+"Add Favourite" = "Add Favourite";
+"Browse themes and customize icons" = "Browse themes and customize icons";
+"Set or clear app badges" = "Set or clear app badges";
+"Explore wallpaper packs" = "Explore wallpaper packs";
+"Display presets and dimensions" = "Display presets and dimensions";
+"Carrier, clock, battery and indicators" = "Carrier, clock, battery and indicators";
+"Camera options and settings" = "Camera options and settings";
+"Browse passcode artwork" = "Browse passcode artwork";
+"Customize dialer artwork" = "Customize dialer artwork";
+"Browse available preference groups" = "Browse available preference groups";
+"Review profile switches" = "Review profile switches";
+"Additional device actions" = "Additional device actions";
+"View tone options" = "View tone options";
+"View available pass artwork" = "View available pass artwork";
+"Search tools" = "Search tools";
+
+/* User-selected Files folder access */
+"Files Folder Selected" = "Files Folder Selected";
+"Choose Files Folder" = "Choose Files Folder";
+"Selected folder: %@" = "Selected folder: %@";
+"Choose a folder from Files to grant access only to that folder." = "Choose a folder from Files to grant access only to that folder.";
+"System access is already available in this installation." = "System access is already available in this installation.";
+"Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders." = "Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders.";
+"Check the selected Files folder permission" = "Check the selected Files folder permission";
+"This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories." = "This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories.";
+"The selected Files folder could not be opened: " = "The selected Files folder could not be opened: ";
+"The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories." = "The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories.";

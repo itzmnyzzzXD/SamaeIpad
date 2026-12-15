@@ -17,7 +17,7 @@ struct WelcomeView: View {
                         BrandMark(size: 52)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(L("Welcome to Facet")).font(.title3.bold())
-                            Text(L("A toolbox for your iPhone")).font(.subheadline).foregroundStyle(.secondary)
+                            Text(L("A toolbox for your iPhone and iPad")).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 8)

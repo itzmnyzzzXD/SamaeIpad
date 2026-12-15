@@ -37,11 +37,9 @@ final class AppModel: ObservableObject {
     @Published var busyTitle = ""
     @Published var diagnostics = ""
     @Published var isRespringing = false
-    /// True when no carrier folder has been chosen yet (blobswap route).
-    @Published var needsCarrier = false
-    @Published var carrierPath: String?
+    @Published var filesFolderURL: URL?
     @Published var accessTestResult: String?
-    @Published var carrierError: String?
+    @Published var filesFolderError: String?
 
     /// Present the WebKit-based NeoSpring respring (ported from GestaltX).
     func respring() {
@@ -52,10 +50,41 @@ final class AppModel: ObservableObject {
 
     var cardsRoot: String? { CardStore.shared.cardsRoot }
     var accessMethod: String { CardStore.shared.accessMethod }
-    var hasCarrier: Bool { carrierPath != nil }
-    var carrierDetail: String {
-        if let carrierPath = carrierPath { return carrierPath }
-        return L("Pick any folder under On My iPhone")
+    var hasFilesFolderAccess: Bool {
+        guard let filesFolderURL else { return false }
+        return FilesFolderAccess.isReadable(filesFolderURL)
+    }
+    var hasUnsandboxedAccess: Bool { Hotd0g.isUnsandboxed }
+
+    var filesFolderDetail: String {
+        if let filesFolderURL {
+            return String(format: L("Selected folder: %@"), filesFolderURL.lastPathComponent)
+        }
+        if hasUnsandboxedAccess {
+            return L("System access is already available in this installation.")
+        }
+        return L("Choose a folder from Files to grant access only to that folder.")
+    }
+
+    var folderSetupInstruction: String {
+        if hasFilesFolderAccess {
+            return L("The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories.")
+        }
+        return L("Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders.")
+    }
+
+    /// Reopen the saved, user-selected Files bookmark and verify that its
+    /// security scope still works. This never requests access to system paths.
+    func refreshAccessStatus() {
+        if let filesFolderURL, FilesFolderAccess.isReadable(filesFolderURL) {
+            return
+        }
+        filesFolderURL = FilesFolderAccess.restore()
+        if let filesFolderURL {
+            SamaeLog.shared.append("[access] restored selected Files folder: \(filesFolderURL.lastPathComponent)")
+        } else {
+            SamaeLog.shared.append("[access] no readable Files folder bookmark is saved")
+        }
     }
 
     func bootstrap() async {
@@ -63,19 +92,30 @@ final class AppModel: ObservableObject {
         Hotd0g.installLogger()
         SamaeLog.shared.append("[app] Facet \(Brand.version) (\(Brand.build)) · iOS \(UIDevice.current.systemVersion) · \(UIDevice.current.model)")
         SamaeLog.shared.append("[app] signing: " + Hotd0g.signingSummary())
-        carrierPath = Hotd0g.restoreCarrier()
-        needsCarrier = carrierPath == nil
-        SamaeLog.shared.append("[access] carrier status: \(Hotd0g.carrierStatus())")
-        if let carrierPath = carrierPath {
-            SamaeLog.shared.append("[access] carrier folder: \(carrierPath)")
+        // Remove the legacy exploit-carrier bookmark. Files folder selection is
+        // now kept as ordinary, folder-scoped app access only.
+        Hotd0g.clearSavedCarrier()
+        refreshAccessStatus()
+        if let filesFolderURL {
+            SamaeLog.shared.append("[access] selected Files folder: \(filesFolderURL.lastPathComponent)")
+        } else if hasUnsandboxedAccess {
+            SamaeLog.shared.append("[access] system access is already available in this installation")
         } else {
-            SamaeLog.shared.append("[access] no carrier folder yet; choose one under On My iPhone")
+            SamaeLog.shared.append("[access] no selected Files folder is available")
         }
-        if Hotd0g.bundleMismatch() {
-            SamaeLog.shared.append("[app] the signature application-identifier belongs to another app; siriactionsd will refuse XPC (4097)")
-            alertMessage = L("This build is signed with an application-identifier that belongs to another app, so the helper service refuses the connection. Re-sign with a wildcard profile or one whose app id matches com.hitori.samae.")
+        if hasUnsandboxedAccess && Hotd0g.bundleMismatch() {
+            SamaeLog.shared.append("[app] system-enabled installation has a mismatched application identifier")
+            alertMessage = L("This system-enabled installation has an application identifier that does not match the expected app identity.")
         }
-        await rescan(showSpinner: cards.isEmpty)
+        if hasUnsandboxedAccess {
+            await rescan(showSpinner: cards.isEmpty)
+        } else {
+            // A Files folder permission is scoped to that folder. Do not try
+            // to scan Wallet's protected system directory during normal startup.
+            errorText = L("Wallet scanning requires system-level access that is not available in this installation.")
+            backups = await Task.detached { CardStore.shared.backups() }.value
+            SamaeLog.shared.append("[wallet] startup scan skipped: system-level access is unavailable")
+        }
         await runSelfTestIfNeeded()
         await runFacetSelfTestIfNeeded()
         if ProcessInfo.processInfo.environment["FACET_RESPRING"] != nil {
@@ -84,46 +124,47 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Persists the folder the user picked under "On My iPhone" and activates
-    /// blobswap's carrier route for every later grant.
-    func setCarrier(_ url: URL) {
+    /// Saves a security-scoped bookmark for the folder the user explicitly
+    /// selected in Files. It grants access to that folder only.
+    func setFilesFolder(_ url: URL) {
         do {
-            carrierPath = try Hotd0g.saveCarrier(url)
-            needsCarrier = false
-            carrierError = nil
-            SamaeLog.shared.append("[access] carrier folder: \(carrierPath ?? "?")")
-            SamaeLog.shared.append("[access] carrier status: \(Hotd0g.carrierStatus())")
+            let previousURL = filesFolderURL
+            let savedURL = try FilesFolderAccess.save(url)
+            if let previousURL {
+                previousURL.stopAccessingSecurityScopedResource()
+            }
+            filesFolderURL = savedURL
+            filesFolderError = nil
+            SamaeLog.shared.append("[access] selected Files folder: \(url.lastPathComponent)")
         } catch {
-            needsCarrier = true
-            carrierError = L("The carrier folder could not be saved: ") + error.localizedDescription
-            SamaeLog.shared.append("[access] carrier failed: \(error.localizedDescription)")
+            filesFolderError = L("The selected Files folder could not be opened: ") + error.localizedDescription
+            SamaeLog.shared.append("[access] Files folder selection failed: \(error.localizedDescription)")
         }
     }
 
-    /// Grants a few representative paths and reports each stage. Runs off the
-    /// main thread because the shim blocks on XPC replies.
+    /// Reports only permissions that belong to this app or the folder the user
+    /// selected. It does not probe protected iOS system directories or XPC grants.
     func testAccess() {
-        let carrier = Hotd0g.carrierStatus()
-        Task.detached(priority: .userInitiated) {
-            var lines: [String] = []
-            lines.append("carrier: \(carrier)")
-            lines.append("carrier fpid: \(Hotd0g.carrierHasFpid ? "yes" : "no")")
-            lines.append("connect: \(Hotd0g.connect() ? "ok" : "failed")")
-            for path in ["/private/var/mobile/Library",
-                         "/private/var/mobile/Library/FrontBoard",
-                         "/private/var/mobile/Containers/Data/Application"] {
-                do {
-                    try Hotd0g.grant(path)
-                    let readable = FileManager.default.isReadableFile(atPath: path)
-                    lines.append("grant \(path): ok (readable: \(readable ? "yes" : "no"))")
-                } catch {
-                    lines.append("grant \(path): \(error.localizedDescription)")
-                }
-            }
-            let text = lines.joined(separator: "\n")
-            NSLog("[Samae] access-test\n%@", text)
-            await MainActor.run { self.accessTestResult = text }
+        refreshAccessStatus()
+
+        var lines: [String] = []
+        if let filesFolderURL {
+            lines.append("Files folder: \(filesFolderURL.lastPathComponent)")
+            lines.append("Folder permission: \(FilesFolderAccess.isReadable(filesFolderURL) ? "OK — readable" : "Unavailable — select the folder again")")
+        } else {
+            lines.append("Files folder: not selected")
         }
+
+        if hasUnsandboxedAccess {
+            lines.append("System access: available in this installation")
+        } else {
+            lines.append("System access: not available through a Files folder selection")
+            lines.append("A Files folder permission applies only to that selected folder. It does not grant access to protected iOS system directories.")
+        }
+
+        let text = lines.joined(separator: "\n")
+        NSLog("[Samae] access-test\n%@", text)
+        accessTestResult = text
     }
 
     /// 命令行自检：-e '{"FACET_SELFTEST":"statusbar"}'。
@@ -287,6 +328,13 @@ final class AppModel: ObservableObject {
     }
 
     func rescan(showSpinner: Bool = true) async {
+        guard hasUnsandboxedAccess else {
+            cards = []
+            errorText = L("Wallet scanning requires system-level access that is not available in this installation.")
+            backups = await Task.detached { CardStore.shared.backups() }.value
+            SamaeLog.shared.append("[wallet] scan skipped: system-level access is unavailable")
+            return
+        }
         if showSpinner { busy = true; busyTitle = L("Scanning Wallet…") }
         defer { busy = false }
         let store = CardStore.shared

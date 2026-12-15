@@ -6,12 +6,11 @@
 
 import SwiftUI
 import UniformTypeIdentifiers
-import UIKit
 
 struct ToolsView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var updates: UpdateModel
-    @State private var showCarrierPicker = false
+    @State private var showFilesFolderImporter = false
 
     var body: some View {
         List {
@@ -45,25 +44,19 @@ struct ToolsView: View {
 
             Section {
                 Button {
-                    showCarrierPicker = true
+                    showFilesFolderImporter = true
                 } label: {
-                    ToolRow(icon: model.hasCarrier ? "checkmark.shield.fill" : "folder.badge.plus",
-                            tint: model.hasCarrier ? .green : .orange,
-                            title: model.hasCarrier ? L("Carrier Folder") : L("Set Up Access"),
-                            detail: model.carrierDetail)
-                }
-                .sheet(isPresented: $showCarrierPicker) {
-                    CarrierFolderPicker { url in
-                        model.setCarrier(url)
-                    }
-                    .ignoresSafeArea()
+                    ToolRow(icon: model.hasFilesFolderAccess ? "folder.badge.checkmark" : "folder",
+                            tint: model.hasFilesFolderAccess ? .green : .orange,
+                            title: model.hasFilesFolderAccess ? L("Files Folder Selected") : L("Choose Files Folder"),
+                            detail: model.filesFolderDetail)
                 }
                 Button {
                     model.testAccess()
                 } label: {
                     ToolRow(icon: "stethoscope", tint: .blue,
                             title: L("Test Access"),
-                            detail: L("Check the exploit against system folders"))
+                            detail: L("Check the selected Files folder permission"))
                 }
                 NavigationLink {
                     SandboxTokenView()
@@ -75,8 +68,8 @@ struct ToolsView: View {
             } header: {
                 Label(L("Access"), systemImage: "lock.open")
             } footer: {
-                if !model.hasCarrier {
-                    Text(L("Pick any folder under On My iPhone. Facet only uses its FileProvider identifier; its contents are never read."))
+                if !model.hasUnsandboxedAccess {
+                    Text(model.folderSetupInstruction)
                         .font(.footnote)
                 }
             }
@@ -202,14 +195,29 @@ struct ToolsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(Brand.name)
+        .fileImporter(
+            isPresented: $showFilesFolderImporter,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                model.setFilesFolder(url)
+            case .failure(let error):
+                model.filesFolderError = error.localizedDescription
+            }
+        }
         .alert(L("Access"), isPresented: Binding(
-            get: { model.accessTestResult != nil || model.carrierError != nil },
-            set: { if !$0 { model.accessTestResult = nil; model.carrierError = nil } }
+            get: { model.accessTestResult != nil || model.filesFolderError != nil },
+            set: { if !$0 { model.accessTestResult = nil; model.filesFolderError = nil } }
         )) {
-            Button(L("OK")) { model.accessTestResult = nil; model.carrierError = nil }
+            Button(L("OK")) { model.accessTestResult = nil; model.filesFolderError = nil }
         } message: {
-            Text(model.accessTestResult ?? model.carrierError ?? "")
+            Text(model.accessTestResult ?? model.filesFolderError ?? "")
         }
     }
 }
@@ -251,37 +259,3 @@ struct ToolRow: View {
     }
 }
 
-
-/// Folder picker for the blobswap carrier. Uses UIDocumentPickerViewController
-/// directly (`asCopy: false`) instead of SwiftUI's `.fileImporter`, so the
-/// folder chosen under "On My iPhone" keeps its FileProvider identifier. The
-/// SwiftUI importer can return a URL whose bookmark lacks that identifier,
-/// which makes Hotd0g.saveCarrier reject an otherwise valid carrier folder.
-private struct CarrierFolderPicker: UIViewControllerRepresentable {
-    let onPick: @MainActor (URL) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
-        picker.allowsMultipleSelection = false
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-
-    @MainActor
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        private let onPick: @MainActor (URL) -> Void
-        private var completed = false
-
-        init(onPick: @escaping @MainActor (URL) -> Void) { self.onPick = onPick }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard !completed, let url = urls.first else { return }
-            completed = true
-            onPick(url)
-        }
-    }
-}

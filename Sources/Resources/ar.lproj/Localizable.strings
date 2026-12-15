@@ -686,3 +686,15 @@
 "Keeps the system aperture (Dynamic Island) visible when the display is mirrored/cloned." = "يُبقي فتحة النظام (الجزيرة الديناميكية) ظاهرة عند عكس/استنساخ الشاشة.";
 "Show signal RSSI" = "إظهار RSSI للإشارة";
 "Replaces the signal bars with the numeric RSSI (dBm) value in the status bar." = "يستبدل أعمدة الإشارة بقيمة RSSI الرقمية (dBm) في شريط الحالة.";
+
+/* صلاحية مجلد Files الذي يختاره المستخدم */
+"Files Folder Selected" = "تم اختيار مجلد من الملفات";
+"Choose Files Folder" = "اختيار مجلد من الملفات";
+"Selected folder: %@" = "المجلد المحدد: %@";
+"Choose a folder from Files to grant access only to that folder." = "اختر مجلدًا من تطبيق الملفات لمنح الوصول إلى هذا المجلد فقط.";
+"System access is already available in this installation." = "يتوفر وصول النظام بالفعل في هذا التثبيت.";
+"Choose a folder in the Files picker. This permission applies only to the folder you select; it does not unlock protected iOS system folders." = "اختر مجلدًا من منتقي الملفات. تنطبق هذه الصلاحية على المجلد المحدد فقط ولا تفتح مجلدات نظام iOS المحمية.";
+"Check the selected Files folder permission" = "التحقق من صلاحية مجلد الملفات المحدد";
+"This installation does not have system-level access. A folder selected in Files grants access only to that folder, not to protected iOS system directories." = "لا يتوفر وصول على مستوى النظام في هذا التثبيت. يمنح اختيار مجلد من تطبيق الملفات وصولًا إلى ذلك المجلد فقط، وليس إلى مجلدات نظام iOS المحمية.";
+"The selected Files folder could not be opened: " = "تعذر فتح مجلد الملفات المحدد: ";
+"The selected-folder permission applies only to that folder. It does not grant access to protected iOS system directories." = "تنطبق صلاحية المجلد المحدد على ذلك المجلد فقط، ولا تمنح الوصول إلى مجلدات نظام iOS المحمية.";
