@@ -16,6 +16,18 @@ workflows:
           set -euo pipefail
           xcodebuild -version
 
+      - name: Install Metal Toolchain
+        script: |
+          set -euo pipefail
+          # Xcode 26 ships Metal as an optional component on fresh CI machines.
+          if ! xcrun -f metal >/dev/null 2>&1; then
+            echo "Metal Toolchain is missing; downloading it for the selected Xcode..."
+            xcodebuild -downloadComponent metalToolchain
+          fi
+          METAL_COMPILER="$(xcrun -f metal)"
+          test -x "$METAL_COMPILER"
+          echo "Metal compiler ready: $METAL_COMPILER"
+
       - name: Install XcodeGen if needed and generate project
         script: |
           set -euo pipefail
